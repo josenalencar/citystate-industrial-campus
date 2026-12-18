@@ -33,7 +33,7 @@ A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828
 - EV chargers, which also go in parking lots
 - rooftop solar arrays in two sizes, which go on industrial roofs
 
-![The props](docs/images/props.jpg)
+![All 17 lot props, labelled](docs/images/props_catalogue.jpg)
 
 ![Modern park additions: rooftop solar, EV chargers, tractor and trailer, gatehouse, pergola, and the campus blocks with dock canopies](docs/images/park_additions.jpg)
 
@@ -42,6 +42,22 @@ These additions follow what new industrial parks are built with: covered dock po
 The new styles join the game's own styles, so new or rebuilt industry picks among all of them. Existing buildings keep their look until they are rebuilt.
 
 The mod is content only, with no code. It was made with the game's official mod tools (`-modtemplate`, `-modbuild`, `-modcheck`, `-modpreview`).
+
+## In a growing city
+
+Screenshots from a city where the player zoned new industry. Nothing was placed by hand: the game picked the campus and office-look styles and filled the lots with the mod's props.
+
+![A long row of truck doors, each under a dock canopy](docs/images/city_docks_row.jpg)
+
+![Campus buildings among the game's own factories](docs/images/city_campus_aerial.jpg)
+
+![Rooftop solar on a campus roof, with stacked containers in the yard](docs/images/city_roof_solar_containers.jpg)
+
+![A campus block beside the game's chimneys and silos](docs/images/city_campus_stacks.jpg)
+
+![Office-look industry with a column of three containers](docs/images/city_office_containers.jpg)
+
+![Office-look industry with a truck at the loading bay](docs/images/city_office_truck.jpg)
 
 ## Install
 
