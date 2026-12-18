@@ -53,11 +53,12 @@ def build(name, sides, z0, z1):
                 b.wall(sd, z0 + 4.6, z1, 'ribbon', sv=(0.45, 1)) if sub == 3 else b.wall(sd, z0 + 4.6, z1, 'clad')
                 if sub == 0: b.wall(sd, z1 - 0.35, z1, 'blue', out=0.03, su=(0, 1))
                 else: b.wall(sd, z1 - 0.35, z1, 'red', out=0.03)
-            elif sub == 1:   # entrance: doors + glass band above
-                b.wall(sd, z0 + 0.4, z0 + 3.2, 'doors', -3, 0); b.wall(sd, z0 + 0.4, z0 + 3.2, 'doors', 0, 3)
-                b.wall(sd, z0 + 3.2, z1, 'ribbon', sv=(0.45, 1))
-            else:   # office ground: two window bands
-                b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon'); b.wall(sd, z0 + 3.2, z1, 'ribbon')
+            elif sub == 1:   # wide truck door (the block the game repeats along long facades): one roller shutter, cladding around, glass above
+                b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', -3, -2.2, su=(0, 0.13)); b.wall(sd, z0 + 0.4, z0 + 4.8, 'bay', -2.2, 2.2); b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', 2.2, 3, su=(0.87, 1))
+                b.wall(sd, z0 + 4.8, z1, 'ribbon', sv=(0.45, 1)) if z1 - z0 > 5.2 else None
+            else:   # office ground: windows with a single staff door, glass band above
+                b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon', -3, 0.8, su=(0, 0.63)); b.wall(sd, z0 + 0.4, z0 + 3.2, 'doors', 0.8, 2.2, su=(0.5, 1))
+                b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon', 2.2, 3, su=(0.87, 1)); b.wall(sd, z0 + 3.2, z1, 'ribbon')
         elif sub <= 5:   # upper floors: two storeys of 3 m
             reg = 'ribbon' if sub == 4 else 'grid'
             b.wall(sd, z0, z0 + H / 2, reg); b.wall(sd, z0 + H / 2, z1, reg)

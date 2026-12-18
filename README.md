@@ -6,7 +6,7 @@ A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828
 
 ## What it adds
 
-**Industrial campus.** A new building style for small and large industry (the game's BI and AI families). It has ribbon windows, roll-up LOADING BAY doors, entrance doors, a coloured band, and flat roofs with skylights and air units.
+**Industrial campus.** A new building style for small and large industry (the game's BI and AI families). It has ribbon windows, wide roll-up truck doors along the ground floor, one staff door per office-style ground block, a coloured band, and flat roofs with skylights and air units.
 
 ![Courtyard of a campus building](docs/images/campus_3.jpg)
 
