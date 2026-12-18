@@ -81,6 +81,7 @@ Screenshots from a city where the player zoned new industry. Nothing was placed 
 
 ## Changes
 
+- **1.2.1:** rebuilt vehicles (semi tractor, box truck, box and reefer trailers, delivery vans, yard tractor, forklift) with real cab shapes, round wheels with rims, framed windows, mirrors and lights; trailer sides no longer show an electrical-cabinet texture.
 - **1.2.0:** logistics styles (warehouse, distribution center, cold storage, post and parcel center) for small and large industry, and four logistics props.
 - **1.1.0:** modern park additions (rooftop solar, EV chargers, tractor and trailer, gatehouse, staff pergola), dock canopies and bumpers.
 - **1.0.0:** first release.
