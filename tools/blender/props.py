@@ -19,15 +19,16 @@ def uv_for(c):
     UVS[c] = ((x + 0.5) / w, (y + 0.5) / h); print('COLOR', c, PAL[c], '->', tuple(round(float(v), 2) for v in cols[i]), UVS[c]); return UVS[c]
 PAL = {'red': (0.55, 0.12, 0.08), 'blue': (0.10, 0.22, 0.45), 'green': (0.15, 0.35, 0.20), 'orange': (0.80, 0.38, 0.08), 'grey': (0.45, 0.46, 0.47),
        'white': (0.82, 0.82, 0.80), 'dark': (0.07, 0.07, 0.08), 'steel': (0.55, 0.56, 0.58), 'wood': (0.55, 0.40, 0.24), 'card': (0.62, 0.48, 0.30),
-       'yellow': (0.85, 0.65, 0.08), 'glass': (0.10, 0.13, 0.16), 'rubber': (0.03, 0.03, 0.03), 'teal': (0.10, 0.38, 0.40), 'wrap': (0.75, 0.78, 0.80)}
+       'yellow': (0.85, 0.65, 0.08), 'glass': (0.10, 0.13, 0.16), 'rubber': (0.03, 0.03, 0.03), 'teal': (0.10, 0.38, 0.40), 'wrap': (0.75, 0.78, 0.80),
+       'pv': (0.05, 0.09, 0.20), 'lime': (0.45, 0.70, 0.15), 'navy': (0.08, 0.12, 0.28), 'concrete': (0.62, 0.61, 0.58)}
 class M:
     def __init__(s): s.bm = bmesh.new(); s.mats = []; s.tex = set()
     def mi(s, c):
         if c not in s.mats: s.mats.append(c)
         return s.mats.index(c)
-    def box(s, c, ctr, size, rz=0.0):
+    def box(s, c, ctr, size, rz=0.0, rx=0.0):
         r = bmesh.ops.create_cube(s.bm, size=1.0); vs = r['verts']
-        T = Matrix.Translation(Vector(ctr)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((size[0], size[1], size[2], 1))
+        T = Matrix.Translation(Vector(ctr)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Diagonal((size[0], size[1], size[2], 1))
         bmesh.ops.transform(s.bm, matrix=T, verts=vs); i = s.mi(c)
         for f in {f for v in vs for f in v.link_faces}: f.material_index = i
     def tbox(s, regions, ctr, size, rz=0.0):
@@ -145,3 +146,72 @@ m.box('dark', (0, -3.5, 0.75), (2.4, 0.15, 0.4)); m.box('steel', (0, 3.52, 2.05)
 for sy in (-2.6, 1.9, 3.0):
     for sx in (-1.0, 1.0): m.cyl('rubber', (sx, sy, 0.5), 0.5, 0.35, 'X', 14)
 m.save('Box truck')
+
+# ---- modern industrial park additions: rooftop solar, EV charging, tractor-trailer, gatehouse, staff pergola ----
+def solar(name, rows, length):
+    m = M(); tilt = math.radians(15); d = 1.7   # panel row: 1.7 m deep, tilted 15 deg to the south (-Y), rows 2.2 m apart
+    for i in range(rows):
+        y = (i - (rows - 1) / 2) * 2.2; zc = 0.35 + d / 2 * math.sin(tilt)
+        m.box('pv', (0, y, zc), (length, d, 0.05), 0, tilt)
+        for k in range(int(length / 1.05) + 1):   # module joints
+            x = -length / 2 + k * length / int(length / 1.05)
+            m.box('steel', (x, y, zc + 0.03), (0.04, d, 0.02), 0, tilt)
+        m.box('steel', (0, y, zc + 0.03), (length, 0.03, 0.02), 0, tilt)
+        for x in (-length / 2 + 0.2, 0, length / 2 - 0.2):   # ballast frames
+            m.box('steel', (x, y - 0.75, 0.15), (0.08, 0.08, 0.3)); m.box('steel', (x, y + 0.75, 0.3), (0.08, 0.08, 0.6))
+            m.box('concrete', (x, y, 0.05), (0.35, 1.9, 0.1))
+    m.save(name)
+solar('Solar array', 3, 5.4)
+solar('Solar array small', 2, 3.3)
+
+m = M()   # three EV charging posts on a kerb, cable holsters, yellow bollards in front (front -Y)
+m.box('concrete', (0, 0.1, 0.07), (4.6, 0.9, 0.14))
+for x in (-1.5, 0, 1.5):
+    m.box('white', (x, 0.15, 0.14 + 0.8), (0.42, 0.3, 1.6)); m.box('lime', (x, 0.15, 0.14 + 1.45), (0.44, 0.32, 0.12))
+    m.box('dark', (x, -0.01, 0.14 + 1.15), (0.28, 0.02, 0.32)); m.cyl('dark', (x + 0.24, 0.1, 0.9), 0.05, 0.9, 'Z', 8)
+    m.box('dark', (x + 0.24, 0.05, 1.05), (0.08, 0.12, 0.18))
+    m.cyl('yellow', (x + 0.75, -0.55, 0.5), 0.09, 1.0, 'Z', 10)
+m.box('lime', (0, -0.9, 0.01), (4.6, 0.1, 0.02))
+m.save('EV chargers')
+
+m = M()   # semi tractor (conventional), front -Y
+m.box('dark', (0, 0.4, 0.75), (1.0, 6.6, 0.3))
+m.box('navy', (0, -2.55, 1.35), (2.2, 1.5, 1.1)); m.box('navy', (0, -1.0, 1.95), (2.45, 1.7, 2.3)); m.box('navy', (0, 0.35, 2.15), (2.45, 1.0, 2.7))
+m.box('glass', (0, -1.86, 2.55), (2.2, 0.05, 0.85), 0, math.radians(-12)); m.box('glass', (0, -1.0, 2.6), (2.47, 1.2, 0.6))
+m.box('steel', (0, -3.32, 1.2), (1.6, 0.06, 0.8)); m.box('steel', (0, -3.4, 0.62), (2.4, 0.2, 0.3))
+for sx in (-1.25, 1.25): m.cyl('steel', (sx * 0.95, -0.05, 0.85), 0.32, 1.2, 'Y', 14); m.cyl('steel', (sx * 0.98, 0.6, 3.1), 0.09, 2.4, 'Z', 8)
+m.box('dark', (0, 2.6, 1.12), (1.6, 1.3, 0.14))
+for sy in (-2.3, 2.0, 3.35):
+    for sx in (-1.0, 1.0): m.cyl('rubber', (sx, sy, 0.52), 0.52, 0.4 if sy < 0 else 0.6, 'X', 14)
+m.save('Semi tractor')
+
+m = M()   # 28 ft box trailer parked on its landing legs, rear doors +Y
+m.tbox(lambda f: ('tex', 'whitepanel') if f[0] in 'x' else ('white' if f != 'y+' else 'steel'), (0, 0, 1.25 + 1.4), (2.6, 8.5, 2.8))
+m.box('dark', (0, 1.0, 1.1), (2.3, 6.0, 0.3)); m.box('dark', (0, 4.3, 1.0), (2.5, 0.15, 0.2))
+for sx in (-1.0, 1.0):
+    m.cyl('rubber', (sx, 2.9, 0.52), 0.52, 0.6, 'X', 14); m.box('steel', (sx * 0.9, -2.2, 0.6), (0.12, 0.12, 1.2)); m.box('steel', (sx * 0.9, -2.2, 0.04), (0.3, 0.3, 0.08))
+m.box('steel', (0, 4.26, 2.65), (0.04, 0.02, 2.7))
+m.save('Box trailer')
+
+m = M()   # gatehouse with flat roof overhang and a striped boom barrier along +X
+m.box('concrete', (0, 0, 0.1), (2.8, 2.4, 0.2)); m.box('white', (0, 0, 0.2 + 0.5), (2.2, 1.8, 1.0))
+m.box('glass', (0, 0, 1.2 + 0.6), (2.2, 1.8, 1.2)); m.box('white', (0, 0, 2.4 + 0.15), (2.2, 1.8, 0.3))
+for (x, y) in [(-1.08, -0.88), (1.08, -0.88), (-1.08, 0.88), (1.08, 0.88)]: m.box('dark', (x, y, 1.8), (0.06, 0.06, 1.2))
+m.box('dark', (0, 0, 2.6 + 0.08), (3.0, 2.6, 0.16)); m.box('lime', (0, -1.31, 2.68), (3.0, 0.02, 0.16))
+m.box('yellow', (1.7, -1.0, 0.55), (0.35, 0.35, 1.1))
+for k in range(8): m.box('red' if k % 2 == 0 else 'white', (1.95 + 0.5 * k + 0.25, -1.0, 1.0), (0.5, 0.1, 0.1))
+m.cyl('yellow', (6.2, -1.0, 0.45), 0.08, 0.9, 'Z', 8)
+bmesh.ops.translate(m.bm, vec=Vector((-1.9, 0, 0)), verts=m.bm.verts)   # pivot at the centre of booth + barrier
+m.save('Gatehouse')
+
+m = M()   # staff break area: steel pergola with timber slats, two picnic tables, planters
+for (x, y) in [(-2.3, -1.6), (2.3, -1.6), (-2.3, 1.6), (2.3, 1.6)]: m.box('dark', (x, y, 1.4), (0.14, 0.14, 2.8))
+for y in (-1.6, 1.6): m.box('dark', (0, y, 2.75), (4.9, 0.16, 0.2))
+for k in range(12): m.box('wood', (-2.2 + k * 0.4, 0, 2.9), (0.08, 3.6, 0.1))
+for x in (-1.1, 1.1):
+    m.box('wood', (x, 0, 0.74), (0.85, 1.9, 0.05))
+    for sx in (-0.62, 0.62): m.box('wood', (x + sx, 0, 0.44), (0.3, 1.9, 0.04))
+    for sy in (-0.75, 0.75): m.box('dark', (x, sy, 0.37), (1.5, 0.06, 0.06)); m.box('dark', (x, sy, 0.37), (0.06, 0.06, 0.74))
+for (x, y) in [(-2.9, 0), (2.9, 0)]: m.box('concrete', (x, y, 0.3), (0.6, 2.4, 0.6)); m.box('green', (x, y, 0.65), (0.5, 2.3, 0.2))
+m.save('Staff pergola')
+

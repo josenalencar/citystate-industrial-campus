@@ -29,6 +29,17 @@ class B:
         s.quad([P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)], reg); s.quad([P(1, 1, -1), P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1)], reg)
         s.quad([P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)], reg); s.quad([P(-1, 1, -1), P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1)], reg)
         s.quad([P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)], top)
+    def canopy(s, side, a0, a1, z, depth=1.6, th=0.18, reg='clad'):
+        # dock canopy: a thin slab cantilevered out of wall `side` over a0..a1 at height z (top, sides, front edge and underside)
+        lo, hi = 3.0, 3.0 + depth; m = (a0 + a1) / 2; w = a1 - a0
+        if side in ('y-', 'y+'): sg = -1 if side == 'y-' else 1; c = (m, sg * (lo + hi) / 2, z - th / 2); sz = (w, depth, th)
+        else: sg = -1 if side == 'x-' else 1; c = ((sg * (lo + hi) / 2), m, z - th / 2); sz = (depth, w, th)
+        s.box(c, sz, reg, 'conc'); x, y, zc = c; hw, hd = sz[0] / 2, sz[1] / 2; zb = zc - th / 2
+        s.quad([(x - hw, y + hd, zb), (x + hw, y + hd, zb), (x + hw, y - hd, zb), (x - hw, y - hd, zb)], 'dark')
+    def bumper(s, side, a, z0):
+        # black rubber dock bumper standing 0.12 m proud of the wall at position a along the side
+        if side in ('y-', 'y+'): sg = -1 if side == 'y-' else 1; s.box((a, sg * 3.06, z0 + 0.85), (0.25, 0.12, 0.5), 'dark', 'dark')
+        else: sg = -1 if side == 'x-' else 1; s.box((sg * 3.06, a, z0 + 0.85), (0.12, 0.25, 0.5), 'dark', 'dark')
     def slab(s, z, sides, reg='roof'):
         s.quad([(-3, -3, z), (3, -3, z), (3, 3, z), (-3, 3, z)], reg)
     def done(s, me):
@@ -51,11 +62,13 @@ def build(name, sides, z0, z1):
             if sub in (0, 3):   # loading dock: bay door in the middle, cladding around
                 b.wall(sd, z0 + 0.4, z0 + 4.6, 'clad', -3, -1.9); b.wall(sd, z0 + 0.4, z0 + 4.6, 'bay', -1.9, 1.9); b.wall(sd, z0 + 0.4, z0 + 4.6, 'clad', 1.9, 3)
                 b.wall(sd, z0 + 4.6, z1, 'ribbon', sv=(0.45, 1)) if sub == 3 else b.wall(sd, z0 + 4.6, z1, 'clad')
+                b.canopy(sd, -2.3, 2.3, z0 + 5.0); b.bumper(sd, -2.1, z0); b.bumper(sd, 2.1, z0)
                 if sub == 0: b.wall(sd, z1 - 0.35, z1, 'blue', out=0.03, su=(0, 1))
                 else: b.wall(sd, z1 - 0.35, z1, 'red', out=0.03)
             elif sub == 1:   # wide truck door (the block the game repeats along long facades): one roller shutter, cladding around, glass above
                 b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', -3, -2.2, su=(0, 0.13)); b.wall(sd, z0 + 0.4, z0 + 4.8, 'bay', -2.2, 2.2); b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', 2.2, 3, su=(0.87, 1))
                 b.wall(sd, z0 + 4.8, z1, 'ribbon', sv=(0.45, 1)) if z1 - z0 > 5.2 else None
+                b.canopy(sd, -2.6, 2.6, z0 + 5.2); b.bumper(sd, -2.45, z0); b.bumper(sd, 2.45, z0)
             else:   # office ground: windows with a single staff door, glass band above
                 b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon', -3, 0.8, su=(0, 0.63)); b.wall(sd, z0 + 0.4, z0 + 3.2, 'doors', 0.8, 2.2, su=(0.5, 1))
                 b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon', 2.2, 3, su=(0.87, 1)); b.wall(sd, z0 + 3.2, z1, 'ribbon')

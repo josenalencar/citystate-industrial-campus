@@ -1,0 +1,30 @@
+{
+ "name": "EV chargers",
+ "category": "prop",
+ "values": [
+  {
+   "key": "mesh",
+   "value": "props/EV chargers.fbx"
+  },
+  {
+   "key": "size",
+   "value": "2"
+  },
+  {
+   "key": "placeable",
+   "value": "true"
+  },
+  {
+   "key": "decoration",
+   "value": "true"
+  },
+  {
+   "key": "estates",
+   "value": "BI,AI"
+  },
+  {
+   "key": "spots",
+   "value": "Parking,LotCell"
+  }
+ ]
+}

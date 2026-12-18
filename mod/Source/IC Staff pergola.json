@@ -1,0 +1,30 @@
+{
+ "name": "Staff pergola",
+ "category": "prop",
+ "values": [
+  {
+   "key": "mesh",
+   "value": "props/Staff pergola.fbx"
+  },
+  {
+   "key": "size",
+   "value": "3"
+  },
+  {
+   "key": "placeable",
+   "value": "true"
+  },
+  {
+   "key": "decoration",
+   "value": "true"
+  },
+  {
+   "key": "estates",
+   "value": "BI,AI"
+  },
+  {
+   "key": "spots",
+   "value": "LotCell"
+  }
+ ]
+}
