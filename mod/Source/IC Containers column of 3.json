@@ -1,0 +1,30 @@
+{
+ "name": "Containers column of 3",
+ "category": "prop",
+ "values": [
+  {
+   "key": "mesh",
+   "value": "props/Containers column of 3.fbx"
+  },
+  {
+   "key": "size",
+   "value": "4"
+  },
+  {
+   "key": "placeable",
+   "value": "true"
+  },
+  {
+   "key": "decoration",
+   "value": "true"
+  },
+  {
+   "key": "estates",
+   "value": "BI,AI"
+  },
+  {
+   "key": "spots",
+   "value": "LotCell"
+  }
+ ]
+}

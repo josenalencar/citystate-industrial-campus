@@ -1,0 +1,14 @@
+{
+ "name": "_prop template",
+ "category": "prop",
+ "values": [
+  {
+   "key": "template",
+   "value": "PalletsPile"
+  },
+  {
+   "key": "mesh",
+   "value": ""
+  }
+ ]
+}

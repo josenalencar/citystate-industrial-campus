@@ -1,0 +1,14 @@
+{
+ "name": "_office template AO",
+ "category": "building",
+ "values": [
+  {
+   "key": "family",
+   "value": "estate:AO:Any"
+  },
+  {
+   "key": "template",
+   "value": "0"
+  }
+ ]
+}

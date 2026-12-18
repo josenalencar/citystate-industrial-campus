@@ -1,0 +1,30 @@
+{
+ "name": "Box truck",
+ "category": "prop",
+ "values": [
+  {
+   "key": "mesh",
+   "value": "props/Box truck.fbx"
+  },
+  {
+   "key": "size",
+   "value": "4"
+  },
+  {
+   "key": "placeable",
+   "value": "true"
+  },
+  {
+   "key": "decoration",
+   "value": "true"
+  },
+  {
+   "key": "estates",
+   "value": "BI,AI"
+  },
+  {
+   "key": "spots",
+   "value": "LotCell"
+  }
+ ]
+}

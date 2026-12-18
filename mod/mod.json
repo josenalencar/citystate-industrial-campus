@@ -1,0 +1,10 @@
+{
+ "id": "a7d7416c56e743dfbbd1ce5848ec6665",
+ "title": "Industrial Campus",
+ "description": "Industry that looks like a modern business park: glass office bands over loading docks, plus containers stacked on the lot.\n\n- Industrial campus: a new building style for small and large industry. Ribbon windows, roll-up LOADING BAY doors, entrance doors, a coloured band, flat roofs with skylights and air units.\n- Office look industry: the game's own office blocks, now also used by small and large industry.\n- 10 lot props for industry, placed by the game on the free part of industrial lots (not on parking or the building): stacked 20 ft containers (2x2, column of 3, pyramid, 2 high) with the game's container paint, pallets with boxes, cable reels, storage tanks, a forklift, a skip bin and a box truck.\n\nThe new styles join the game's own: new or rebuilt industry picks among all of them. Existing buildings keep their look until they are rebuilt.\nContent only, no code. Made with the game's official mod tools; sources and the Blender generators: github.com/josenalencar/citystate-industrial-campus",
+ "author": "José Alencar",
+ "version": "1.0.0",
+ "workshopId": "",
+ "visibility": "public",
+ "dependencies": []
+}

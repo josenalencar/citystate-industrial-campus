@@ -1,0 +1,30 @@
+{
+ "name": "Forklift",
+ "category": "prop",
+ "values": [
+  {
+   "key": "mesh",
+   "value": "props/Forklift.fbx"
+  },
+  {
+   "key": "size",
+   "value": "1"
+  },
+  {
+   "key": "placeable",
+   "value": "true"
+  },
+  {
+   "key": "decoration",
+   "value": "true"
+  },
+  {
+   "key": "estates",
+   "value": "BI,AI"
+  },
+  {
+   "key": "spots",
+   "value": "LotCell"
+  }
+ ]
+}
