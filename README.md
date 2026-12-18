@@ -1,6 +1,6 @@
 # Industrial Campus
 
-A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828020/) that makes industry look like a modern business park: glass office bands over loading docks, with containers stacked on the lot.
+A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828020/) that makes industry look like a modern business park: glass office bands over loading docks, with containers stacked on the lot. Since 1.2 it also adds the logistics buildings a real city has: warehouses, distribution centers, cold storage and parcel centers.
 
 ![Industrial campus in the game](docs/images/campus_2.jpg)
 
@@ -14,11 +14,28 @@ A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828
 
 ![Campus roof with the game placing the new solar arrays](docs/images/campus_roof.jpg)
 
+**Logistics buildings (new in 1.2).** Four more styles, each for small and large industry:
+
+- **Warehouse:** tilt-up concrete walls, a row of dock doors, clerestory windows and roof skylights.
+- **Distribution center:** a facade full of dock doors under canopies, with metal cladding.
+- **Cold storage:** white insulated panel walls with few openings and condenser units on the roof.
+- **Post and parcel center:** brick with tall windows over the sorting floor, and dock doors for the vans.
+
+![The four logistics styles, rendered by the game's own preview tool](docs/images/logistics_catalogue.jpg)
+
+![A warehouse in a city](docs/images/city_logistics_warehouse.jpg)
+
+![A cold store with its condensers](docs/images/city_logistics_cold.jpg)
+
+![A post and parcel center](docs/images/city_logistics_post.jpg)
+
+To get exactly the style you want on a lot (for example only warehouses on a street), use the [Style Picker](https://github.com/josenalencar/citystate-style-picker) mod. Without it the game picks at random among all the styles.
+
 **Office look industry.** The game's own office blocks, now also used for small and large industry.
 
 ![Office look industry](docs/images/office_2.jpg)
 
-**Seventeen industrial lot props.** The game places them on industrial lots by itself, the same way schools get school props. Most go on the free part of the lot, away from the parking and the building:
+**Twenty-one industrial lot props.** The game places them on industrial lots by itself, the same way schools get school props. Most go on the free part of the lot, away from the parking and the building:
 
 - 20 ft containers, stacked in four ways: 2×2, a column of 3, a pyramid, and 2 high. They use the game's own container paint.
 - pallets with boxes
@@ -32,8 +49,11 @@ A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828
 - a staff break area: a pergola with picnic tables and planters
 - EV chargers, which also go in parking lots
 - rooftop solar arrays in two sizes, which go on industrial roofs
+- new in 1.2: a 53 ft reefer trailer with its cooling unit, three delivery vans in marked bays, parcel roll cages, and a yard tractor
 
-![All 17 lot props, labelled](docs/images/props_catalogue.jpg)
+![The four logistics props of 1.2](docs/images/logistics_props.jpg)
+
+![The 17 lot props of 1.1, labelled](docs/images/props_catalogue.jpg)
 
 ![Modern park additions: rooftop solar, EV chargers, tractor and trailer, gatehouse, pergola, and the campus blocks with dock canopies](docs/images/park_additions.jpg)
 
@@ -58,6 +78,12 @@ Screenshots from a city where the player zoned new industry. Nothing was placed 
 ![Office-look industry with a column of three containers](docs/images/city_office_containers.jpg)
 
 ![Office-look industry with a truck at the loading bay](docs/images/city_office_truck.jpg)
+
+## Changes
+
+- **1.2.0:** logistics styles (warehouse, distribution center, cold storage, post and parcel center) for small and large industry, and four logistics props.
+- **1.1.0:** modern park additions (rooftop solar, EV chargers, tractor and trailer, gatehouse, staff pergola), dock canopies and bumpers.
+- **1.0.0:** first release.
 
 ## Install
 
@@ -95,9 +121,9 @@ To render previews, run the game with `-modpreview "<Mods>/IndustrialCampus"`. `
 | Path | What |
 |---|---|
 | `mod/mod.json`, `mod/preview.png` | mod manifest and Workshop picture |
-| `mod/Source/*.json` | the 14 items: 10 props, 2 campus styles, 2 office look styles |
+| `mod/Source/*.json` | the 33 items: 21 props, 2 campus styles, 8 logistics styles, 2 office look styles |
 | `tools/build.sh` | full rebuild with the game's tools |
-| `tools/blender/` | generators: `props.py`, `campus.py`, `office.py`, `sheet.py` |
+| `tools/blender/` | generators: `props.py`, `campus.py`, `logistics.py`, `office.py`, `sheet.py` |
 | `tools/templates/` | temporary items used only to export the templates |
 | `docs/images/` | screenshots and preview sheets |
 

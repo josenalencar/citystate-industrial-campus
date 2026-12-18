@@ -1,0 +1,170 @@
+{
+ "name": "Distribution center large",
+ "category": "building",
+ "values": [
+  {
+   "key": "family",
+   "value": "estate:AI:Any"
+  },
+  {
+   "key": "template",
+   "value": "0"
+  },
+  {
+   "key": "keepMaterial",
+   "value": "false"
+  },
+  {
+   "key": "albedo",
+   "value": "maps/BI_albedo.png"
+  },
+  {
+   "key": "normal",
+   "value": "maps/BI_normal.png"
+  },
+  {
+   "key": "mask",
+   "value": "maps/BI_mask.png"
+  },
+  {
+   "key": "tint",
+   "value": "maps/BI_tint.png"
+  },
+  {
+   "key": "s0_U",
+   "value": "Logistics distribution AI.fbx > s0_U"
+  },
+  {
+   "key": "s0_L",
+   "value": "Logistics distribution AI.fbx > s0_L"
+  },
+  {
+   "key": "s0_H",
+   "value": "Logistics distribution AI.fbx > s0_H"
+  },
+  {
+   "key": "s0_I",
+   "value": "Logistics distribution AI.fbx > s0_I"
+  },
+  {
+   "key": "s1_U",
+   "value": "Logistics distribution AI.fbx > s1_U"
+  },
+  {
+   "key": "s1_L",
+   "value": "Logistics distribution AI.fbx > s1_L"
+  },
+  {
+   "key": "s1_H",
+   "value": "Logistics distribution AI.fbx > s1_H"
+  },
+  {
+   "key": "s1_I",
+   "value": "Logistics distribution AI.fbx > s1_I"
+  },
+  {
+   "key": "s2_U",
+   "value": "Logistics distribution AI.fbx > s2_U"
+  },
+  {
+   "key": "s2_L",
+   "value": "Logistics distribution AI.fbx > s2_L"
+  },
+  {
+   "key": "s2_H",
+   "value": "Logistics distribution AI.fbx > s2_H"
+  },
+  {
+   "key": "s2_I",
+   "value": "Logistics distribution AI.fbx > s2_I"
+  },
+  {
+   "key": "s3_U",
+   "value": "Logistics distribution AI.fbx > s3_U"
+  },
+  {
+   "key": "s3_L",
+   "value": "Logistics distribution AI.fbx > s3_L"
+  },
+  {
+   "key": "s3_H",
+   "value": "Logistics distribution AI.fbx > s3_H"
+  },
+  {
+   "key": "s3_I",
+   "value": "Logistics distribution AI.fbx > s3_I"
+  },
+  {
+   "key": "s4_U",
+   "value": "Logistics distribution AI.fbx > s4_U"
+  },
+  {
+   "key": "s4_L",
+   "value": "Logistics distribution AI.fbx > s4_L"
+  },
+  {
+   "key": "s4_H",
+   "value": "Logistics distribution AI.fbx > s4_H"
+  },
+  {
+   "key": "s4_I",
+   "value": "Logistics distribution AI.fbx > s4_I"
+  },
+  {
+   "key": "s5_U",
+   "value": "Logistics distribution AI.fbx > s5_U"
+  },
+  {
+   "key": "s5_L",
+   "value": "Logistics distribution AI.fbx > s5_L"
+  },
+  {
+   "key": "s5_H",
+   "value": "Logistics distribution AI.fbx > s5_H"
+  },
+  {
+   "key": "s5_I",
+   "value": "Logistics distribution AI.fbx > s5_I"
+  },
+  {
+   "key": "s6_U",
+   "value": "Logistics distribution AI.fbx > s6_U"
+  },
+  {
+   "key": "s6_L",
+   "value": "Logistics distribution AI.fbx > s6_L"
+  },
+  {
+   "key": "s6_H",
+   "value": "Logistics distribution AI.fbx > s6_H"
+  },
+  {
+   "key": "s6_I",
+   "value": "Logistics distribution AI.fbx > s6_I"
+  },
+  {
+   "key": "s7_U",
+   "value": "Logistics distribution AI.fbx > s7_U"
+  },
+  {
+   "key": "s7_L",
+   "value": "Logistics distribution AI.fbx > s7_L"
+  },
+  {
+   "key": "s7_H",
+   "value": "Logistics distribution AI.fbx > s7_H"
+  },
+  {
+   "key": "s7_I",
+   "value": "Logistics distribution AI.fbx > s7_I"
+  },
+  {
+   "key": "s6_O",
+   "value": "Logistics distribution AI.fbx > s6_O"
+  },
+  {
+   "key": "s7_O",
+   "value": "Logistics distribution AI.fbx > s7_O"
+  }
+ ]
+}

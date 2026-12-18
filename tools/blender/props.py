@@ -215,3 +215,44 @@ for x in (-1.1, 1.1):
 for (x, y) in [(-2.9, 0), (2.9, 0)]: m.box('concrete', (x, y, 0.3), (0.6, 2.4, 0.6)); m.box('green', (x, y, 0.65), (0.5, 2.3, 0.2))
 m.save('Staff pergola')
 
+
+# ---- logistics (1.2): reefer trailer, delivery vans, parcel roll cages, yard tractor ----
+m = M()   # 53 ft refrigerated trailer on its landing legs, reefer unit on the front wall (-Y), rear doors +Y
+m.tbox(lambda f: ('tex', 'whitepanel') if f[0] in 'x' else ('white' if f != 'y+' else 'steel'), (0, 0, 1.25 + 1.4), (2.6, 12.0, 2.8))
+m.box('white', (0, -6.25, 2.6), (2.1, 0.5, 1.9)); m.tbox(lambda f: ('tex', 'whitepanel') if f == 'y-' else 'white', (0, -6.52, 2.6), (1.9, 0.06, 1.6))
+m.box('dark', (0, -6.52, 3.15), (1.4, 0.07, 0.4)); m.box('dark', (0, 1.5, 1.1), (2.3, 8.5, 0.3)); m.box('dark', (0, 6.05, 1.0), (2.5, 0.15, 0.2))
+for sy in (4.2, 5.4):
+    for sx in (-1.0, 1.0): m.cyl('rubber', (sx, sy, 0.52), 0.52, 0.6, 'X', 14)
+for sx in (-1.0, 1.0): m.box('steel', (sx * 0.9, -3.4, 0.6), (0.12, 0.12, 1.2)); m.box('steel', (sx * 0.9, -3.4, 0.04), (0.3, 0.3, 0.08))
+m.box('steel', (0, 6.02, 2.65), (0.04, 0.02, 2.7))
+m.save('Reefer trailer')
+
+def van(m, x, c, rz=0.0):   # high-roof delivery van, nose to -Y
+    m.box(c, (x, 0.45, 1.45), (2.0, 4.3, 2.3)); m.box(c, (x, -2.25, 1.05), (1.95, 1.1, 1.3))
+    m.box('glass', (x, -1.72, 1.85), (1.85, 0.06, 0.75), 0, math.radians(-25)); m.box('glass', (x, -1.25, 1.95), (2.02, 0.9, 0.55))
+    m.box('dark', (x, -2.82, 0.7), (2.0, 0.12, 0.35)); m.box('dark', (x, 2.62, 0.55), (2.0, 0.1, 0.25)); m.box('glass', (x, 2.61, 1.9), (1.6, 0.04, 0.7))
+    m.box('dark', (x + 1.01, 0.4, 1.3), (0.02, 1.4, 1.7))   # sliding door
+    for sy in (-2.0, 1.6):
+        for sx in (-0.88, 0.88): m.cyl('rubber', (x + sx, sy, 0.36), 0.36, 0.25, 'X', 12)
+m = M(); m.box('concrete', (0, 0, 0.01), (7.4, 6.0, 0.02))
+for k, (x, c) in enumerate([(-2.4, 'white'), (0, 'white'), (2.4, 'orange')]):
+    van(m, x, c); m.box('white', (x - 1.2, 0.0, 0.021), (0.12, 5.6, 0.02))
+m.box('white', (3.6, 0.0, 0.021), (0.12, 5.6, 0.02)); m.save('Delivery vans')
+
+m = M()   # parcel roll cages: steel mesh cages on castors, some full of boxes, by a dock
+for i, (x, y) in enumerate([(-1.6, -0.5), (-0.8, -0.5), (0, -0.5), (0.8, -0.5), (-1.2, 0.6), (-0.4, 0.6), (0.4, 0.6)]):
+    for sx in (-0.33, 0.33):
+        for sy in (-0.38, 0.38): m.box('steel', (x + sx, y + sy, 0.95), (0.03, 0.03, 1.7)); m.cyl('rubber', (x + sx, y + sy, 0.07), 0.07, 0.05, 'X', 8)
+    for z in (0.15, 0.95, 1.78): m.box('steel', (x, y - 0.38, z), (0.7, 0.03, 0.03)); m.box('steel', (x, y + 0.38, z), (0.7, 0.03, 0.03))
+    m.box('steel', (x, y, 0.15), (0.7, 0.8, 0.04))
+    for j in range(1 + i % 3):
+        m.tbox(lambda f: ('tex', 'parcel'), (x + (j % 2 - 0.5) * 0.25, y, 0.37 + j * 0.42), (0.55, 0.62, 0.4))
+m.save('Parcel cages')
+
+m = M()   # yard tractor (terminal tractor): one-seat cab offset to the side, fifth wheel behind, front -Y
+m.box('dark', (0, 0.3, 0.8), (1.2, 5.0, 0.35)); m.box('yellow', (0, -1.6, 1.15), (2.3, 1.4, 0.9))
+m.box('yellow', (-0.55, -0.6, 2.05), (1.2, 1.6, 2.1)); m.box('glass', (-0.55, -1.42, 2.4), (1.1, 0.05, 1.0)); m.box('glass', (-1.16, -0.6, 2.4), (0.05, 1.4, 1.0))
+m.box('steel', (0, 1.7, 1.15), (1.6, 1.4, 0.12)); m.box('dark', (0, 1.7, 1.25), (1.0, 0.9, 0.1))
+for sy in (-1.6, 1.8):
+    for sx in (-1.05, 1.05): m.cyl('rubber', (sx, sy, 0.55), 0.55, 0.45, 'X', 14)
+m.save('Yard tractor')

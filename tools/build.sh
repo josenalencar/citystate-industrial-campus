@@ -44,9 +44,11 @@ for x in "$ATLAS" "$BI" "$AI" "$BO" "$AO"; do [ -e "$x" ] || { echo "template ex
 step "3/6 props (Blender)"
 rm -rf "$S/props"; "$BLENDER" -b --factory-startup -P "$B/props.py" -- "$S/props" "$ATLAS" 2>&1 | grep -E '^PROP|Error' || true
 
-step "4/6 building blocks (Blender): campus and office look"
+step "4/6 building blocks (Blender): campus, logistics and office look"
 "$BLENDER" -b --factory-startup -P "$B/campus.py" -- "$BI/$(basename "$BI").glb" "$S/Campus BI.fbx" 2>&1 | grep -E '^CAMPUS|Error' || true
 "$BLENDER" -b --factory-startup -P "$B/campus.py" -- "$AI/$(basename "$AI").glb" "$S/Campus AI.fbx" 2>&1 | grep -E '^CAMPUS|Error' || true
+for st in warehouse distribution cold post; do for fam in BI AI; do dir=$BI; [ $fam = AI ] && dir=$AI
+  "$BLENDER" -b --factory-startup -P "$B/logistics.py" -- $st "$dir/$(basename "$dir").glb" "$S/Logistics $st $fam.fbx" 2>&1 | grep -E '^LOGISTICS|Error' || true; done; done
 MAP='{'; for sh in U L H I; do MAP="$MAP\"s0_$sh\":\"s0_$sh\",\"s1_$sh\":\"s1_$sh\",\"s2_$sh\":\"s1_$sh\",\"s3_$sh\":\"s0_$sh\",\"s4_$sh\":\"s2_$sh\",\"s5_$sh\":\"s4_$sh\",\"s6_$sh\":\"s6_$sh\",\"s7_$sh\":\"s7_$sh\","; done; MAP="$MAP\"s6_O\":\"s6_O\",\"s7_O\":\"s7_O\"}"
 "$BLENDER" -b --factory-startup -P "$B/office.py" -- "$BO/$(basename "$BO").glb" "$S/Office look BI.fbx" "$MAP" 1.05 2>&1 | grep -E '^OFFICE|Error' || true
 "$BLENDER" -b --factory-startup -P "$B/office.py" -- "$AO/$(basename "$AO").glb" "$S/Office look AI.fbx" "$MAP" 1.0 2>&1 | grep -E '^OFFICE|Error' || true

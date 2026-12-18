@@ -1,0 +1,30 @@
+{
+ "name": "Delivery vans",
+ "category": "prop",
+ "values": [
+  {
+   "key": "mesh",
+   "value": "props/Delivery vans.fbx"
+  },
+  {
+   "key": "size",
+   "value": "4"
+  },
+  {
+   "key": "placeable",
+   "value": "true"
+  },
+  {
+   "key": "decoration",
+   "value": "true"
+  },
+  {
+   "key": "estates",
+   "value": "BI,AI"
+  },
+  {
+   "key": "spots",
+   "value": "LotCell"
+  }
+ ]
+}
