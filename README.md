@@ -32,7 +32,7 @@ The mod is content only, with no code. It was made with the game's official mod 
 
 ## Install
 
-- **Steam Workshop:** subscribe to *Industrial Campus*.
+- **Steam Workshop:** subscribe to [Industrial Campus](https://steamcommunity.com/sharedfiles/filedetails/?id=3858148219).
 - **From a release or a local build:** copy the `IndustrialCampus` folder into the game's `Mods` folder.
 
 ## Build from source
