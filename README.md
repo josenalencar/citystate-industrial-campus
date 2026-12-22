@@ -81,6 +81,7 @@ Screenshots from a city where the player zoned new industry. Nothing was placed 
 
 ## Changes
 
+- **1.2.2:** roof props sit on the roof again (on Advanced Industry they floated up to 5 m above it: the rebuilt roofs kept the original roofs' prop heights; a chimney smoke outlet with no chimney became a small vent). Ground floors vary along the facade: corners and building ends get an office entrance with glass and a sign, long facades get the working bays (dock and staff door, roller shutters with round bollards, docks with grilles), the back of narrow buildings a service wall; wall lights and downspouts on every style. Thanks to the players who reported both.
 - **1.2.1:** rebuilt vehicles (semi tractor, box truck, box and reefer trailers, delivery vans, yard tractor, forklift) with real cab shapes, round wheels with rims, framed windows, mirrors and lights; trailer sides no longer show an electrical-cabinet texture.
 - **1.2.0:** logistics styles (warehouse, distribution center, cold storage, post and parcel center) for small and large industry, and four logistics props.
 - **1.1.0:** modern park additions (rooftop solar, EV chargers, tractor and trailer, gatehouse, staff pergola), dock canopies and bumpers.

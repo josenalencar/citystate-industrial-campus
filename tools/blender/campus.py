@@ -1,5 +1,6 @@
 # campus.py GLB OUT_FBX : rebuild every block of the industrial template as a modern campus block (same slots, origins, anchors)
-import bpy, bmesh, sys, math
+import bpy, bmesh, sys, os, math
+sys.path.insert(0, os.path.dirname(__file__)); import anchors, detail as D
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]; glb, out = a[0], a[1]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=glb)
@@ -54,24 +55,55 @@ def walls_of(o):
             if n[ax] * sg > 0.7 and abs(c[ax] - 3 * sg) < 0.8: A[k] += p.area
     return [k for k, v in A.items() if v > 6.0], A
 
-def build(name, sides, z0, z1):
+def ground(b, sd, i, sub, shape, z0, z1, lod):
+    # which kind of bay this side gets. The game gives a building one ground-floor sub-set and repeats it along every facade,
+    # so the variety comes from the block shapes: L corners and U ends get an office front (entrance, glass), the long
+    # facades (I, and the first side of H) get the sub-set's working bay, and the second side of an H strip is a service wall.
+    if shape in ('L', 'U'):
+        role = 'entry' if i == 0 else ('glass' if sub == 2 else 'service')
+    elif shape == 'H' and i == 1:
+        role = 'service'
+    else:
+        role = {0: 'dockdoor', 1: 'shutter', 2: 'glass', 3: 'dock'}[sub]
+    b.wall(sd, z0, z0 + 0.4, 'board', out=0.05)                                                      # plinth
+    if role in ('entry', 'glass'):   # office front: glazing with a spandrel band, two storeys of glass above
+        if role == 'entry':
+            b.wall(sd, z0 + 0.4, z0 + 3.4, 'ribbon', -3, 0.4, su=(0, 0.57)); b.wall(sd, z0 + 0.4, z0 + 3.0, 'doors', 0.4, 2.0, su=(0.45, 1))
+            b.wall(sd, z0 + 3.0, z0 + 3.4, 'conc', 0.4, 2.0); b.wall(sd, z0 + 0.4, z0 + 3.4, 'ribbon', 2.0, 3, su=(0.83, 1))
+            b.canopy(sd, 0.1, 2.3, z0 + 3.2, depth=1.4, th=0.14)
+            if not lod: D.sign(b, sd, -1.6, z0 + 3.55, 2.2, 0.45)
+        else:
+            b.wall(sd, z0 + 0.4, z0 + 3.4, 'ribbon')
+            if not lod: D.downspout(b, sd, 2.88, z0, z1)
+        b.wall(sd, z0 + 3.4, z0 + 3.8, 'conc', out=0.02); b.wall(sd, z0 + 3.8, z1, 'ribbon', sv=(0.1, 1))
+    elif role == 'dock':   # loading dock: bay door in the middle, cladding around, glass above
+        b.wall(sd, z0 + 0.4, z0 + 4.6, 'clad', -3, -1.9); b.wall(sd, z0 + 0.4, z0 + 4.6, 'bay', -1.9, 1.9); b.wall(sd, z0 + 0.4, z0 + 4.6, 'clad', 1.9, 3)
+        b.wall(sd, z0 + 4.6, z1, 'ribbon', sv=(0.45, 1)); b.canopy(sd, -2.3, 2.3, z0 + 5.0); b.bumper(sd, -2.1, z0); b.bumper(sd, 2.1, z0)
+        if not lod: D.lamp(b, sd, -2.6, z0 + 4.2); D.lamp(b, sd, 2.6, z0 + 4.2)
+        b.wall(sd, z1 - 0.35, z1, 'red', out=0.03)
+    elif role == 'dockdoor':   # dock door off centre with a staff door beside it
+        b.wall(sd, z0 + 0.4, z0 + 4.4, 'clad', -3, -2.8, su=(0, 0.03)); b.wall(sd, z0 + 0.4, z0 + 4.4, 'bay', -2.8, 0.5)
+        b.wall(sd, z0 + 0.4, z0 + 4.4, 'clad', 0.5, 1.2, su=(0.58, 0.7)); b.wall(sd, z0 + 0.4, z0 + 2.7, 'doors', 1.2, 2.2, su=(0.55, 0.95), sv=(0, 0.9))
+        b.wall(sd, z0 + 2.7, z0 + 4.4, 'clad', 1.2, 2.2, su=(0.7, 0.87)); b.wall(sd, z0 + 0.4, z0 + 4.4, 'clad', 2.2, 3, su=(0.87, 1))
+        b.wall(sd, z0 + 4.4, z1, 'clad'); b.canopy(sd, -3.0, 0.7, z0 + 4.8); b.bumper(sd, -2.6, z0); b.bumper(sd, 0.3, z0)
+        b.canopy(sd, 1.0, 2.4, z0 + 2.95, depth=0.9, th=0.1)
+        if not lod: D.lamp(b, sd, 1.7, z0 + 3.2); D.downspout(b, sd, 2.85, z0, z1); D.louvre(b, sd, 1.1, 2.3, z0 + 3.6, z0 + 4.3, 3)
+        b.wall(sd, z1 - 0.35, z1, 'blue', out=0.03)
+    elif role == 'shutter':   # wide roller shutter with bollards each side
+        b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', -3, -2.2, su=(0, 0.13)); b.wall(sd, z0 + 0.4, z0 + 4.8, 'bay', -2.2, 2.2); b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', 2.2, 3, su=(0.87, 1))
+        b.wall(sd, z0 + 4.8, z1, 'ribbon', sv=(0.45, 1)) if z1 - z0 > 5.2 else None
+        b.canopy(sd, -2.6, 2.6, z0 + 5.2)
+        if not lod: D.bollard(b, sd, -2.6, z0); D.bollard(b, sd, 2.6, z0); D.lamp(b, sd, 0, z0 + 4.95)
+    else:   # service wall: cladding, a grille, a single door and a light
+        b.wall(sd, z0 + 0.4, z1, 'clad', -3, 0.5, su=(0, 0.58)); b.wall(sd, z0 + 0.4, z0 + 2.7, 'doors', 0.5, 1.5, su=(0.55, 0.95), sv=(0, 0.9))
+        b.wall(sd, z0 + 2.7, z1, 'clad', 0.5, 1.5, su=(0.58, 0.75)); b.wall(sd, z0 + 0.4, z1, 'clad', 1.5, 3, su=(0.75, 1))
+        if not lod: D.louvre(b, sd, -2.5, -0.7, z0 + 2.0, z0 + 3.4); D.lamp(b, sd, 1.0, z0 + 2.95); D.downspout(b, sd, -2.9, z0, z1); D.bollard(b, sd, 2.2, z0, 0.5)
+
+def build(name, sides, z0, z1, lod=False):
     sub = int(name[1]); shape = name.split('_')[1]; b = B(); H = z1 - z0
-    for sd in sides:
-        if sub <= 3:   # ground floor variants
-            b.wall(sd, z0, z0 + 0.4, 'board', out=0.05)                       # plinth
-            if sub in (0, 3):   # loading dock: bay door in the middle, cladding around
-                b.wall(sd, z0 + 0.4, z0 + 4.6, 'clad', -3, -1.9); b.wall(sd, z0 + 0.4, z0 + 4.6, 'bay', -1.9, 1.9); b.wall(sd, z0 + 0.4, z0 + 4.6, 'clad', 1.9, 3)
-                b.wall(sd, z0 + 4.6, z1, 'ribbon', sv=(0.45, 1)) if sub == 3 else b.wall(sd, z0 + 4.6, z1, 'clad')
-                b.canopy(sd, -2.3, 2.3, z0 + 5.0); b.bumper(sd, -2.1, z0); b.bumper(sd, 2.1, z0)
-                if sub == 0: b.wall(sd, z1 - 0.35, z1, 'blue', out=0.03, su=(0, 1))
-                else: b.wall(sd, z1 - 0.35, z1, 'red', out=0.03)
-            elif sub == 1:   # wide truck door (the block the game repeats along long facades): one roller shutter, cladding around, glass above
-                b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', -3, -2.2, su=(0, 0.13)); b.wall(sd, z0 + 0.4, z0 + 4.8, 'bay', -2.2, 2.2); b.wall(sd, z0 + 0.4, z0 + 4.8, 'clad', 2.2, 3, su=(0.87, 1))
-                b.wall(sd, z0 + 4.8, z1, 'ribbon', sv=(0.45, 1)) if z1 - z0 > 5.2 else None
-                b.canopy(sd, -2.6, 2.6, z0 + 5.2); b.bumper(sd, -2.45, z0); b.bumper(sd, 2.45, z0)
-            else:   # office ground: windows with a single staff door, glass band above
-                b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon', -3, 0.8, su=(0, 0.63)); b.wall(sd, z0 + 0.4, z0 + 3.2, 'doors', 0.8, 2.2, su=(0.5, 1))
-                b.wall(sd, z0 + 0.4, z0 + 3.2, 'ribbon', 2.2, 3, su=(0.87, 1)); b.wall(sd, z0 + 3.2, z1, 'ribbon')
+    for i, sd in enumerate(sides):
+        if sub <= 3:   # ground floor
+            ground(b, sd, i, sub, shape, z0, z1, lod)
         elif sub <= 5:   # upper floors: two storeys of 3 m
             reg = 'ribbon' if sub == 4 else 'grid'
             b.wall(sd, z0, z0 + H / 2, reg); b.wall(sd, z0 + H / 2, z1, reg)
@@ -97,9 +129,10 @@ for o in objs:
 for o in objs:
     base = o.name.replace('_LOD1', ''); sides, z0, z1, A = info[base]
     if int(base[1]) <= 5: z1 = round(z1 * 2) / 2 if abs(z1 - round(z1)) < 0.3 else z1
-    me = bpy.data.meshes.new(o.name + '_c'); build(base, sides, z0, z1).done(me)
+    me = bpy.data.meshes.new(o.name + '_c'); build(base, sides, z0, z1, o.name != base).done(me)
     me.materials.append(o.data.materials[0] if o.data.materials else bpy.data.materials.new('M'))
-    o.data = me; n += 1
+    o.data = me; n += 1; fa = anchors.fit(o, int(base[1]) >= 6)
+    if fa != (0, 0): print('ANCHORS', o.name, 'moved %d removed %d' % fa)
     if o.name == base: print('BLOCK', base, sides, 'z %.2f..%.2f' % (z0, z1), {k: round(v) for k, v in A.items()})
 bpy.ops.export_scene.fbx(filepath=out, object_types={'MESH', 'EMPTY'}, add_leaf_bones=False)
 print('CAMPUS', n, 'blocks ->', out)

@@ -3,7 +3,7 @@
  "title": "Industrial Campus",
  "description": "Industry that looks like a modern business park, and the logistics buildings a real city has: warehouses, distribution centers, cold storage and parcel centers.\n\n- Industrial campus: glass office bands over loading docks, roll-up LOADING BAY doors, flat roofs with skylights and air units.\n- Logistics (new in 1.2): Warehouse (tilt-up concrete, dock doors, skylights), Distribution center (a facade full of docks under canopies), Cold storage (white insulated panel, rooftop condensers) and Post and parcel center (brick with tall windows). Each one for small and large industry.\n- Office look industry: the game's own office blocks, now also used by small and large industry.\n- 21 lot props for industry, placed by the game on the free part of industrial lots: stacked containers, pallets, cable reels, storage tanks, a forklift, a skip bin, a box truck, rooftop solar, EV chargers, a semi tractor and box trailer, a gatehouse, a staff pergola, and new in 1.2 a reefer trailer, delivery vans, parcel roll cages and a yard tractor.\n\nThe new styles join the game's own: new or rebuilt industry picks among all of them. To choose the exact style of a lot (say, only warehouses), use the Style Picker mod.\nContent only, no code. Made with the game's official mod tools; sources and the Blender generators: github.com/josenalencar/citystate-industrial-campus",
  "author": "José Alencar",
- "version": "1.2.1",
+ "version": "1.2.2",
  "workshopId": "3858148219",
  "visibility": "public",
  "dependencies": []

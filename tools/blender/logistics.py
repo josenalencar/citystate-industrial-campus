@@ -1,6 +1,7 @@
 # logistics.py STYLE GLB OUT_FBX : rebuild every block of the industrial template as a logistics building (same slots, origins, anchors).
 # STYLE: warehouse | distribution | cold | post. Blocks are 6 x 6 m; sub-sets 0-3 ground floor, 4-5 upper floors, 6-7 roofs; shapes U L H I O.
-import bpy, bmesh, sys
+import bpy, bmesh, sys, os
+sys.path.insert(0, os.path.dirname(__file__)); import anchors, detail as D
 a = sys.argv[sys.argv.index('--') + 1:]; style, glb, out = a[0], a[1], a[2]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=glb)
 S = 1400.0   # regions on the 1400 px preview of the industrial template atlas (x0, y0, x1, y1, top-left origin)
@@ -60,23 +61,46 @@ class B:
     def done(s, me):
         s.bm.normal_update(); s.bm.to_mesh(me); s.bm.free()
 
-def build(name, sides, z0, z1):
+def ground(b, sd, i, sub, shape, z0, z1, dh, lod):
+    # The game repeats one ground-floor sub-set along every facade of a building, so the variety comes from the block shapes:
+    # L corners and U ends get the office entrance, the long facades (I, first side of H) the sub-set's working bay,
+    # the second side of an H strip a service wall.
+    W = ST['wall']; band = ST['band']
+    if shape in ('L', 'U'): role = 'office' if i == 0 else 'service'
+    elif shape == 'H' and i == 1: role = 'service'
+    else: role = {0: 'dock', 1: 'dock', 2: 'dockdoor', 3: 'dockvent'}[sub]
+    if style == 'cold' and role == 'dock' and sub == 1: role = 'blank'
+    b.wall(sd, z0, z0 + 0.4, 'board', out=0.05)                                                       # plinth
+    if role == 'blank':   # cold store: blank insulated panel with a small staff door
+        b.wall(sd, z0 + 0.4, z1, W, -3, 1.4); b.wall(sd, z0 + 0.4, z0 + 2.6, 'doors', 1.4, 2.4, su=(0.52, 0.98), sv=(0, 0.95)); b.wall(sd, z0 + 0.4, z1, W, 2.4, 3)
+        b.wall(sd, z0 + 2.6, z1, W, 1.4, 2.4)
+        if not lod: D.lamp(b, sd, 1.9, z0 + 2.85); D.downspout(b, sd, -2.88, z0, z1)
+    elif role in ('dock', 'dockvent'):
+        b.dock(sd, -3, 3, z0, dh, ST['canopy'] or sub == 0); b.wall(sd, z0 + dh, z1, W)
+        if not lod:
+            D.lamp(b, sd, 0, z0 + dh + (1.15 if (ST['canopy'] or sub == 0) else 0.55))
+            if role == 'dockvent': D.louvre(b, sd, -2.4, -0.6, z1 - 1.25, z1 - 0.5, 3); D.louvre(b, sd, 0.6, 2.4, z1 - 1.25, z1 - 0.5, 3)
+    elif role == 'dockdoor':   # narrower dock door with a staff door beside it
+        b.dock(sd, -3, 0.9, z0, dh, ST['canopy']); b.wall(sd, z0 + dh, z1, W, -3, 0.9)
+        b.wall(sd, z0 + 0.4, z0 + 2.6, W, 0.9, 1.4); b.wall(sd, z0 + 0.4, z0 + 2.6, 'doors', 1.4, 2.4, su=(0.52, 0.98), sv=(0, 0.95)); b.wall(sd, z0 + 0.4, z0 + 2.6, W, 2.4, 3)
+        b.wall(sd, z0 + 2.6, z1, W, 0.9, 3); b.canopy(sd, 1.2, 2.6, z0 + 2.85, depth=0.9, th=0.1)
+        if not lod: D.lamp(b, sd, 1.9, z0 + 3.05); D.downspout(b, sd, 2.88, z0, z1); D.bollard(b, sd, 1.1, z0, 0.5)
+    elif role == 'office':   # office corner: windows and the staff entrance
+        b.wall(sd, z0 + 0.4, z0 + 3.0, ST['office'], -3, 0.9, su=(0, 0.6)); b.wall(sd, z0 + 0.4, z0 + 3.0, 'doors', 0.9, 2.3, su=(0.52, 0.98), sv=(0, 0.95))
+        b.wall(sd, z0 + 0.4, z0 + 3.0, ST['office'], 2.3, 3, su=(0.9, 1)); b.wall(sd, z0 + 3.0, z1 - 1.6, W); b.wall(sd, z1 - 1.6, z1 - 0.35, ST['office'], sv=(0.2, 0.8))
+        b.canopy(sd, 0.5, 2.7, z0 + 3.2, depth=1.2, th=0.12)
+        if not lod: D.sign(b, sd, -1.3, z0 + 3.35, 2.4, 0.5)
+    else:   # service wall: a grille, a single door, a light, a downspout
+        b.wall(sd, z0 + 0.4, z1, W, -3, 0.5); b.wall(sd, z0 + 0.4, z0 + 2.6, 'doors', 0.5, 1.5, su=(0.52, 0.98), sv=(0, 0.95))
+        b.wall(sd, z0 + 2.6, z1, W, 0.5, 1.5); b.wall(sd, z0 + 0.4, z1, W, 1.5, 3)
+        if not lod: D.louvre(b, sd, -2.5, -0.7, z0 + 2.0, z0 + 3.4); D.lamp(b, sd, 1.0, z0 + 2.85); D.downspout(b, sd, -2.9, z0, z1)
+    b.wall(sd, z1 - 0.35, z1, band, out=0.03, su=(0, 1))                                              # brand band at the top of the ground floor
+
+def build(name, sides, z0, z1, lod=False):
     sub = int(name[1]); shape = name.split('_')[1]; b = B(); W = ST['wall']; band = ST['band']; dh = min(4.4, max(3.2, z1 - z0 - 0.9))
-    for sd in sides:
+    for i, sd in enumerate(sides):
         if sub <= 3:   # ground floor
-            b.wall(sd, z0, z0 + 0.4, 'board', out=0.05)                       # plinth
-            if sub in (0, 1, 3):   # loading docks (the game repeats these along long facades)
-                if style == 'cold' and sub == 1:   # cold store: blank insulated panel with a small staff door
-                    b.wall(sd, z0 + 0.4, z1, W, -3, 1.4); b.wall(sd, z0 + 0.4, z0 + 2.6, 'doors', 1.4, 2.4, su=(0.52, 0.98), sv=(0, 0.95)); b.wall(sd, z0 + 0.4, z1, W, 2.4, 3)
-                    b.wall(sd, z0 + 2.6, z1, W, 1.4, 2.4)
-                else:
-                    b.dock(sd, -3, 3, z0, dh, ST['canopy'] or sub == 0)
-                    b.wall(sd, z0 + dh, z1, W)
-            else:   # office corner: windows and the staff entrance
-                b.wall(sd, z0 + 0.4, z0 + 3.0, ST['office'], -3, 0.9, su=(0, 0.6)); b.wall(sd, z0 + 0.4, z0 + 3.0, 'doors', 0.9, 2.3, su=(0.52, 0.98), sv=(0, 0.95))
-                b.wall(sd, z0 + 0.4, z0 + 3.0, ST['office'], 2.3, 3, su=(0.9, 1)); b.wall(sd, z0 + 3.0, z1, W)
-                b.canopy(sd, 0.5, 2.7, z0 + 3.2, depth=1.2, th=0.12)
-            b.wall(sd, z1 - 0.35, z1, band, out=0.03, su=(0, 1))              # brand band at the top of the ground floor
+            ground(b, sd, i, sub, shape, z0, z1, dh, lod)
         elif sub <= 5:   # upper floors: high warehouse walls, not office storeys
             up = ST['upper']; H = z1 - z0
             if up == 'clerestory':   # tilt-up wall with a strip of high windows on the top storey
@@ -111,8 +135,9 @@ for o in objs:
 for o in objs:
     base = o.name.replace('_LOD1', ''); sides, z0, z1 = info[base]
     if int(base[1]) <= 5: z1 = round(z1 * 2) / 2 if abs(z1 - round(z1)) < 0.3 else z1
-    me = bpy.data.meshes.new(o.name + '_g'); build(base, sides, z0, z1).done(me)
+    me = bpy.data.meshes.new(o.name + '_g'); build(base, sides, z0, z1, o.name != base).done(me)
     me.materials.append(o.data.materials[0] if o.data.materials else bpy.data.materials.new('M'))
-    o.data = me; n += 1
+    o.data = me; n += 1; fa = anchors.fit(o, int(base[1]) >= 6)
+    if fa != (0, 0): print('ANCHORS', o.name, 'moved %d removed %d' % fa)
 bpy.ops.export_scene.fbx(filepath=out, object_types={'MESH', 'EMPTY'}, add_leaf_bones=False)
 print('LOGISTICS', style, n, 'blocks ->', out)
