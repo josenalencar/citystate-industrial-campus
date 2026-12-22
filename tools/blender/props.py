@@ -8,13 +8,21 @@ from mathutils import Vector, Matrix
 ARGS = sys.argv[sys.argv.index('--') + 1:]; OUT = ARGS[0]; ATLAS = ARGS[1] if len(ARGS) > 1 else None; os.makedirs(OUT, exist_ok=True)
 import numpy as np
 UVS = {}
+def texture(path):   # an image as compact bytes, freed at once: reading .pixels[:] as a list takes ten gigabytes for an 8192 atlas
+    im = bpy.data.images.load(path); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im)
+    a *= 255; a += .5; return a.astype(np.uint8).reshape(h, w, 4)
 if ATLAS:   # flat-colour texels of the Prop_0 atlas: 3x3 uniform neighbourhoods, sampled on a grid
-    im = bpy.data.images.load(ATLAS); w, h = im.size; px = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)[:, :, :3]
-    st = max(1, w // 512); g = px[::st, ::st]; gh, gw = g.shape[:2]
+    px = texture(ATLAS); h, w = px.shape[:2]
+    st = max(1, w // 1024); g = px[st // 2::st, st // 2::st, :3].astype(np.float32) / 255; gh, gw = g.shape[:2]   # sampled where uv_for points
     var = np.zeros((gh, gw), np.float32)
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1): var = np.maximum(var, np.abs(np.roll(np.roll(g, dy, 0), dx, 1) - g).sum(2))
-    ok = var < 0.03; ys, xs = np.nonzero(ok); cols = g[ys, xs]; print('ATLAS', w, h, 'flat texels', len(xs))
+    # a spot is used only if it is opaque (the game cuts away what is not, and far away the texels around it blend in), not metallic, not in baked shade
+    mp = texture(ATLAS.replace('albedo', 'mask')); q_ = mp.shape[0] / gw; ii = ((np.arange(gw) + .5) * q_).astype(int); mg = mp[ii][:, ii].astype(np.float32) / 255; del mp   # metal, occlusion, -, smoothness
+    full = px[:, :, 3].reshape(gh, st, gw, st).min(axis=(1, 3)) > 252; solid = full.copy(); del px   # every texel of the cell
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): solid &= np.roll(np.roll(full, dy, 0), dx, 1)
+    ok = (var < 0.06) & solid & (mg[:, :, 0] < .1) & (mg[:, :, 1] > .8) & (mg[:, :, 3] < .93); ys, xs = np.nonzero(ok); cols = g[ys, xs]; print('ATLAS', w, h, 'flat texels', len(xs))
 def uv_for(c):
     if c in UVS: return UVS[c]
     t = np.array(PAL[c], np.float32); i = int(np.argmin(((cols - t) ** 2).sum(1))); y, x = ys[i] * st + st // 2, xs[i] * st + st // 2
@@ -24,7 +32,7 @@ PAL = {'red': (0.55, 0.12, 0.08), 'blue': (0.10, 0.22, 0.45), 'green': (0.15, 0.
        'yellow': (0.85, 0.65, 0.08), 'glass': (0.10, 0.13, 0.16), 'rubber': (0.03, 0.03, 0.03), 'teal': (0.10, 0.38, 0.40), 'wrap': (0.75, 0.78, 0.80),
        'pv': (0.05, 0.09, 0.20), 'lime': (0.45, 0.70, 0.15), 'navy': (0.08, 0.12, 0.28), 'concrete': (0.62, 0.61, 0.58),
        # vehicle colours, each chosen to land on an existing flat texel of the atlas (stored sRGB values)
-       'cabblue': (0.17, 0.31, 0.58), 'chrome': (0.71, 0.73, 0.74), 'graphite': (0.19, 0.20, 0.20), 'tyre': (0.10, 0.10, 0.10),
+       'cabblue': (0.17, 0.31, 0.58), 'chrome': (0.52, 0.53, 0.54), 'graphite': (0.19, 0.20, 0.20), 'tyre': (0.10, 0.10, 0.10),
        'lamp': (0.89, 0.90, 0.89), 'lampred': (0.94, 0.22, 0.13)}
 SHARP = math.radians(40)   # vehicles: edges sharper than this keep a hard normal, the rest are smoothed
 class M:
@@ -124,6 +132,20 @@ class M:
                 bm.faces.new(vs).material_index = i
 
     def save(s, name, far=False, smooth=False):
+        if not far and len(s.bm.faces) > 1000:   # a light copy for the distance: small parts gone, round edges flattened, colours untouched
+            q = M(); q.bm = s.bm.copy(); q.mats = list(s.mats); q.tex = s.tex; q.bm.faces.ensure_lookup_table(); seen = set(); gone = []
+            for f0 in q.bm.faces:
+                if f0 in seen: continue
+                part = []; todo = [f0]; seen.add(f0)
+                while todo:
+                    f = todo.pop(); part.append(f)
+                    for e in f.edges:
+                        for g in e.link_faces:
+                            if g not in seen: seen.add(g); todo.append(g)
+                vs = {v for f in part for v in f.verts}; ext = sorted(max(v.co[k] for v in vs) - min(v.co[k] for v in vs) for k in range(3))
+                if ext[2] < .45 or ext[1] < .09: gone += list(vs)
+            bmesh.ops.delete(q.bm, geom=list(set(gone)), context='VERTS'); bmesh.ops.remove_doubles(q.bm, verts=q.bm.verts[:], dist=.004)
+            bmesh.ops.dissolve_limit(q.bm, angle_limit=.42, verts=q.bm.verts[:], edges=q.bm.edges[:], delimit={'MATERIAL', 'UV'}); n0 = len(s.bm.faces); q.save(name + ' far', True); print('LIGHT', name, n0, '->', len(bpy.data.meshes[name + ' far'].polygons) if name + ' far' in bpy.data.meshes else '?')
         if smooth:   # vehicles: triangulated, smooth normals with hard creases and hard material borders, normals exported as they are
             bm = s.bm; bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method='BEAUTY', ngon_method='BEAUTY'); bm.normal_update()
@@ -216,18 +238,48 @@ for i, (x, y) in enumerate([(-1.4, -1.1), (0, -1.1), (1.4, -1.1), (-1.4, 0.2), (
     pallet(m, x, y, 0, 'wrap' if i % 3 == 0 else 'card', 1 + (i % 3))
 for x in (-0.6, 0.6): m.box('wood', (x, 0.2, 1.6), (1.2, 0.1, 0.1))
 m.save('Pallets and boxes')
-m = M()
-for (x, y, r) in [(-1.3, 0, 0.9), (0.6, -0.6, 0.75), (0.7, 1.2, 0.6)]:
-    for s in (-1, 1): m.cyl('wood', (x + s * 0.4, y, r), r, 0.06, 'X', 20)
-    m.cyl('dark', (x, y, r), r * 0.55, 0.8, 'X', 16)
-m.save('Cable reels')
-m = M()
+def reels():   # wooden cable drums: planked flanges with a steel rim and bolts, a hollow hub, cable wound in layers, chocks
+    m = M()
+    for (x, y, r, col) in [(-1.3, 0, 0.9, 'dark'), (0.6, -0.6, 0.75, 'orange'), (0.75, 1.25, 0.6, 'dark')]:
+        for s_ in (-1, 1):
+            cx = x + s_ * 0.42; n = 7
+            for k in range(n):   # planks, cut to the round
+                z0 = -r + 2 * r * k / n + 0.006; z1 = -r + 2 * r * (k + 1) / n - 0.006; pts = []
+                for q in range(7): z = z0 + (z1 - z0) * q / 6; pts.append((math.sqrt(max(0, (r - .015) ** 2 - z * z)), z))
+                ring = pts + [(-u, z) for u, z in reversed(pts)]; vs = [[m.bm.verts.new((cx + e * 0.028, y + u, r + z)) for u, z in ring] for e in (-1, 1)]; i = m.mi('wood')
+                faces = [vs[0], vs[1][::-1]] + [[vs[0][q], vs[1][q], vs[1][(q + 1) % len(ring)], vs[0][(q + 1) % len(ring)]] for q in range(len(ring))]
+                for fc in faces: m.bm.faces.new(fc).material_index = i
+            m.lathe([(r - 0.02, -0.04, 'steel'), (r, -0.04, 'steel'), (r, 0.04, 'steel'), (r - 0.02, 0.04, None)], (cx, y, r), 'X', 40)
+            for ang in (0.5, 2.6): m.box('wood', (cx + s_ * 0.045, y, r), (0.035, 0.12, 1.72 * r), rx=ang)
+            m.cyl('steel', (cx + s_ * 0.07, y, r), 0.13, 0.02, 'X', 20); m.cyl('rubber', (cx + s_ * 0.075, y, r), 0.07, 0.03, 'X', 16)
+            for q in range(8): a_ = 0.785 * q; m.cyl('steel', (cx + s_ * 0.04, y + math.cos(a_) * r * 0.5, r + math.sin(a_) * r * 0.5), 0.022, 0.03, 'X', 6)
+        turns = 11; prof = []
+        for q in range(turns):
+            u = -0.385 + 0.77 * q / turns; w = 0.77 / turns
+            for t in range(4): prof.append((r * 0.74 + w * 0.45 * math.sin(math.pi * t / 4), u + w * t / 4, col))
+        m.lathe([(0.1, -0.385, col)] + prof + [(r * 0.74, 0.385, col), (0.1, 0.385, None)], (x, y, r), 'X', 28)
+        for sy in (-1, 1): m.prism('wood', [(y + sy * 0.62 * r, 0.0), (y + sy * (0.62 * r + 0.3), 0.0), (y + sy * (0.62 * r + 0.3), 0.12), ], x - 0.1, x + 0.1)
+    m.save('Cable reels', smooth=True)
+reels()
+m = M()   # two process tanks: domed tops with rail and hatch, caged ladder, pipework with valves, footings
 for (x, y) in [(-1.6, 0), (1.6, 0)]:
-    m.tcyl('corrugated', (x, y, 0.9 + 2.4), 1.4, 4.8, 24, 'steel'); m.cyl('steel', (x, y, 0.9 + 4.8 + 0.15), 1.2, 0.3, 'Z', 24)
-    for a in range(4): m.box('steel', (x + 1.0 * math.cos(a * math.pi / 2 + 0.78), y + 1.0 * math.sin(a * math.pi / 2 + 0.78), 0.45), (0.15, 0.15, 0.9))
-    m.box('steel', (x, y - 1.45, 3.2), (0.45, 0.06, 4.6))
-m.box('steel', (0, 0, 4.5), (0.5, 0.15, 0.15)); m.cyl('steel', (0, -1.0, 1.0), 0.12, 2.0, 'Z', 8)
-m.save('Storage tanks')
+    m.tcyl('corrugated', (x, y, 0.9 + 2.4), 1.4, 4.8, 40, 'steel')
+    m.lathe([(1.4, 0, 'steel'), (1.44, 0.03, 'steel'), (1.44, 0.1, 'steel')] + [(1.4 * math.cos(q * math.pi / 16), 0.1 + 0.5 * math.sin(q * math.pi / 16), 'steel') for q in range(1, 8)] + [(0.02, 0.6, None)], (x, y, 5.68), 'Z', 40)
+    m.lathe([(0.3, 0, 'chrome'), (0.3, 0.14, 'chrome'), (0.26, 0.18, 'chrome'), (0.02, 0.2, None)], (x, y, 6.25), 'Z', 24)
+    m.lathe([(0.35, -0.3, 'steel'), (1.38, -0.02, 'steel'), (1.42, 0.02, None)], (x, y, 0.92), 'Z', 40)
+    for q in range(14):
+        a_ = 2 * math.pi * q / 14; m.cyl('yellow', (x + 1.33 * math.cos(a_), y + 1.33 * math.sin(a_), 6.2), 0.018, 0.85, 'Z', 8)
+    for z in (6.25, 6.62): m.lathe([(1.315, -0.018, 'yellow'), (1.345, -0.018, 'yellow'), (1.345, 0.018, 'yellow'), (1.315, 0.018, 'yellow'), (1.315, -0.018, None)], (x, y, z), 'Z', 40)
+    for a in range(4):
+        px, py = x + 1.12 * math.cos(a * math.pi / 2 + 0.78), y + 1.12 * math.sin(a * math.pi / 2 + 0.78); m.cyl('steel', (px, py, 0.55), 0.08, 1.1, 'Z', 16); m.rbox('concrete', (px, py, 0.05), (0.42, 0.42, 0.1), 0.02)
+    for sx in (-0.21, 0.21): m.box('yellow', (x + sx, y - 1.55, 3.65), (0.04, 0.05, 6.1))
+    for q in range(20): m.cyl('yellow', (x, y - 1.55, 0.75 + q * 0.3), 0.014, 0.42, 'X', 8)
+    for z in (1.6, 3.2, 4.8): m.box('steel', (x, y - 1.47, z), (0.46, 0.14, 0.05))
+    m.cyl('steel', (x, y + 1.0, 0.45), 0.09, 0.5, 'Z', 16)
+m.cyl('steel', (0, 0.0, 4.5), 0.08, 0.6, 'X', 16); m.cyl('steel', (0, -1.0, 0.45), 0.09, 4.2, 'X', 16)
+for x in (-2.1, -0.4, 0.4, 2.1): m.cyl('graphite', (x, -1.0, 0.45), 0.15, 0.05, 'X', 20)
+m.cyl('blue', (0, -1.0, 0.45), 0.16, 0.26, 'X', 20); m.cyl('blue', (0, -1.0, 0.72), 0.03, 0.3, 'Z', 10); m.lathe([(0.12, -0.012, 'red'), (0.15, -0.012, 'red'), (0.15, 0.012, 'red'), (0.12, 0.012, 'red'), (0.12, -0.012, None)], (0, -1.0, 0.87), 'Z', 24); m.box('red', (0, -1.0, 0.87), (0.27, 0.02, 0.015))
+m.save('Storage tanks', smooth=True)
 
 def forklift():   # counterbalance forklift, forks to -Y: drive wheels under the mast, steer wheels under the counterweight
     m = M(); Y = 'yellow'
@@ -272,10 +324,24 @@ def forklift():   # counterbalance forklift, forks to -Y: drive wheels under the
     m.save('Forklift', smooth=True)
 forklift()
 
-m = M()   # skip bin
-m.tbox(lambda f: ('tex', 'bin') if f != 'z+' and f != 'z-' else 'dark', (0, 0, 0.8), (2.2, 4.0, 1.5)); m.box('dark', (0, 0, 1.58), (2.3, 4.1, 0.08))
-m.box('dark', (0, 0, 0.06), (1.8, 3.6, 0.12)); m.save('Skip bin')
-
+def skip():   # open builders' skip, sloped ends, heaped with rubble
+    m = M(); r = random.Random(8)
+    m.prism('green', [(-1.25, 0.12), (1.25, 0.12), (1.95, 1.2), (-1.95, 1.2)], -0.95, 0.95, 0.03)
+    for sx in (-1, 1):
+        m.rbox('green', (sx * 0.97, 0, 1.36), (0.07, 4.0, 0.34), 0.015); m.rbox('green', (sx * 1.0, 0, 1.53), (0.14, 4.1, 0.08), 0.02)
+        for y in (-1.0, -0.35, 0.35, 1.0): m.rbox('green', (sx * 0.985, y, 0.68), (0.07, 0.1, 1.06), 0.015)
+        for y in (-0.75, 0.75): m.cyl('chrome', (sx * 1.06, y, 0.95), 0.055, 0.2, 'X', 14); m.cyl('chrome', (sx * 1.15, y, 0.95), 0.09, 0.03, 'X', 14)
+        m.rbox('dark', (sx * 0.7, 0, 0.06), (0.16, 2.5, 0.12), 0.02)
+        for k in range(6): m.box('white' if k % 2 else 'red', (sx * 1.075, -1.9 + 0.12 * k, 1.53), (0.012, 0.11, 0.07))
+    for sy in (-1, 1): m.rbox('green', (0, sy * 1.97, 1.36), (2.0, 0.07, 0.34), 0.015); m.rbox('green', (0, sy * 2.0, 1.53), (2.1, 0.14, 0.08), 0.02)
+    m.box('concrete', (0, 0, 1.22), (1.88, 3.9, 0.1))
+    for k in range(150):
+        x, y = r.uniform(-0.78, 0.78), r.uniform(-1.75, 1.75); h = 0.5 * (1 - (x / 0.95) ** 2) * (1 - (y / 2) ** 2); q = r.uniform(0.12, 0.34)
+        m.box(r.choice(('concrete', 'concrete', 'steel', 'orange_brick', 'orange_brick', 'white')), (x, y, 1.2 + h * r.uniform(0.6, 1)), (q, q * r.uniform(0.5, 1), q * r.uniform(0.35, 0.7)), r.random() * 3.1, r.uniform(-0.5, 0.5))
+    for k in range(9): a = r.random() * 6.28; x, y = r.uniform(-0.4, 0.4), r.uniform(-1.2, 1.2); L = r.uniform(0.4, 0.6); m.bar('wood', (x - L * math.cos(a) * 0.6, y - L * math.sin(a), 1.5), (x + L * math.cos(a) * 0.6, y + L * math.sin(a), 1.68 + r.random() * 0.25), 0.12, 0.035)
+    m.save('Skip bin', smooth=True)
+PAL['orange_brick'] = (0.5, 0.25, 0.17)
+skip()
 def box_truck():   # cab-over medium-duty box truck, front -Y; steer axle y -2.6, dual rear axle y 2.2; box y -1.7..3.5
     m = M()
     for sx in (-0.45, 0.45): m.box('graphite', (sx, 0.2, 0.8), (0.12, 6.6, 0.24))
@@ -470,16 +536,29 @@ def trailer(name, Lb, axles, legs, reefer=False):
     m.save(name, smooth=True)
 trailer('Box trailer', 8.5, [2.9], -2.2)
 
-m = M()   # gatehouse with flat roof overhang and a striped boom barrier along +X
-m.box('concrete', (0, 0, 0.1), (2.8, 2.4, 0.2)); m.box('white', (0, 0, 0.2 + 0.5), (2.2, 1.8, 1.0))
-m.box('glass', (0, 0, 1.2 + 0.6), (2.2, 1.8, 1.2)); m.box('white', (0, 0, 2.4 + 0.15), (2.2, 1.8, 0.3))
-for (x, y) in [(-1.08, -0.88), (1.08, -0.88), (-1.08, 0.88), (1.08, 0.88)]: m.box('dark', (x, y, 1.8), (0.06, 0.06, 1.2))
-m.box('dark', (0, 0, 2.6 + 0.08), (3.0, 2.6, 0.16)); m.box('lime', (0, -1.31, 2.68), (3.0, 0.02, 0.16))
-m.box('yellow', (1.7, -1.0, 0.55), (0.35, 0.35, 1.1))
-for k in range(8): m.box('red' if k % 2 == 0 else 'white', (1.95 + 0.5 * k + 0.25, -1.0, 1.0), (0.5, 0.1, 0.1))
-m.cyl('yellow', (6.2, -1.0, 0.45), 0.08, 0.9, 'Z', 8)
+m = M()   # gatehouse: panelled booth with framed windows, door, counter and roof plant; lifting barrier with its cabinet along +X
+m.rbox('concrete', (0, 0, 0.09), (3.0, 2.6, 0.18), 0.03); m.rbox('white', (0, 0, 0.72), (2.2, 1.8, 1.08), 0.03); m.box('graphite', (0, 0, 0.26), (2.22, 1.82, 0.14))
+for k in range(1, 6): m.box('grey', (-1.1 + 2.2 * k / 6, -0.905, 0.8), (0.015, 0.02, 0.84))
+for k in range(1, 5): m.box('grey', (-1.105, -0.9 + 1.8 * k / 5, 0.8), (0.02, 0.015, 0.84))
+m.box('glass', (0, 0, 1.83), (2.1, 1.7, 1.14)); m.rbox('white', (0, 0, 2.5), (2.22, 1.82, 0.24), 0.02); m.box('white', (0.02, 0, 1.28), (2.26, 1.86, 0.05))
+for x in (-1.06, -0.35, 0.35, 1.06):
+    for y in (-0.86, 0.86): m.rbox('white', (x, y, 1.83), (0.1, 0.1, 1.16), 0.012)
+for y in (-0.3, 0.3):
+    for x in (-1.06, 1.06): m.rbox('white', (x, y, 1.83), (0.08, 0.08, 1.16), 0.012)
+m.box('white', (0, -0.875, 1.72), (2.1, 0.04, 0.04)); m.rbox('steel', (0.7, -1.02, 1.3), (0.66, 0.26, 0.04), 0.01)   # service hatch
+m.rbox('grey', (-0.35, 0.92, 1.2), (0.82, 0.05, 2.02), 0.015); m.box('glass', (-0.35, 0.95, 1.7), (0.58, 0.02, 0.8)); m.cyl('chrome', (-0.05, 0.98, 1.15), 0.02, 0.2, 'Z', 10); m.rbox('concrete', (-0.35, 1.42, 0.07), (1.0, 0.4, 0.14), 0.02)
+m.rbox('white', (0, 0, 2.72), (3.1, 2.7, 0.2), 0.04); m.box('grey', (0, 0, 2.825), (2.9, 2.5, 0.02)); m.rbox('graphite', (0, -1.35, 2.72), (3.06, 0.03, 0.12), 0.01)
+m.rbox('chrome', (-0.5, 0.35, 3.02), (0.85, 0.6, 0.38), 0.04); m.lathe([(0, 0, 'graphite'), (0.19, 0, 'graphite'), (0.21, 0.015, 'grey'), (0.21, 0.03, None)], (-0.5, 0.35, 3.21), 'Z', 24)
+for k in range(5): m.box('graphite', (-0.5, 0.04, 2.9 + k * 0.06), (0.7, 0.02, 0.025))
+m.cyl('steel', (1.0, 0.8, 3.3), 0.018, 0.95, 'Z', 10); m.rbox('white', (1.0, 0.62, 3.6), (0.1, 0.32, 0.1), 0.02); m.cyl('glass', (1.0, 0.45, 3.6), 0.04, 0.03, 'Y', 14)
+for x in (-0.9, 0.9): m.rbox('white', (x, -1.05, 2.6), (0.4, 0.14, 0.04), 0.01)
+m.rbox('concrete', (1.75, -1.0, 0.06), (0.6, 0.6, 0.12), 0.02); m.rbox('yellow', (1.75, -1.0, 0.64), (0.36, 0.42, 1.08), 0.04); m.box('graphite', (1.75, -1.215, 0.55), (0.24, 0.015, 0.55)); m.rbox('graphite', (1.75, -1.0, 1.2), (0.3, 0.36, 0.06), 0.02); m.cyl('orange', (1.75, -1.0, 1.29), 0.06, 0.12, 'Z', 16)
+m.cyl('graphite', (1.75, -1.24, 1.02), 0.1, 0.08, 'Y', 20); m.rbox('graphite', (1.5, -1.3, 1.02), (0.5, 0.06, 0.16), 0.02)
+for k in range(9): m.rbox('red' if k % 2 == 0 else 'white', (1.85 + 0.5 * k + 0.25, -1.3, 1.02), (0.5, 0.05, 0.11), 0.012)
+m.cyl('yellow', (6.25, -1.3, 0.46), 0.05, 0.92, 'Z', 16); m.box('steel', (6.25, -1.3, 0.93), (0.06, 0.16, 0.05)); m.rbox('concrete', (6.25, -1.3, 0.04), (0.35, 0.35, 0.08), 0.01)
+for x, y in ((-1.7, -1.45), (1.35, -1.45)): m.cyl('yellow', (x, y, 0.5), 0.075, 1.0, 'Z', 18); m.cyl('graphite', (x, y, 0.8), 0.078, 0.1, 'Z', 18)
 bmesh.ops.translate(m.bm, vec=Vector((-1.9, 0, 0)), verts=m.bm.verts)   # pivot at the centre of booth + barrier
-m.save('Gatehouse')
+m.save('Gatehouse', smooth=True)
 
 m = M()   # staff break area: steel pergola with timber slats, two picnic tables, planters
 for (x, y) in [(-2.3, -1.6), (2.3, -1.6), (-2.3, 1.6), (2.3, 1.6)]: m.box('dark', (x, y, 1.4), (0.14, 0.14, 2.8))
