@@ -2,7 +2,7 @@
 
 A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828020/) that makes industry look like a modern business park: glass office bands over loading docks, with containers stacked on the lot. Since 1.2 it also adds the logistics buildings a real city has: warehouses, distribution centers, cold storage and parcel centers.
 
-![Industrial campus in the game](docs/images/campus_2.jpg)
+![Industrial campus in the game](docs/images/art_1_campus.jpg)
 
 ## What it adds
 
