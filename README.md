@@ -29,7 +29,7 @@ A content mod for [Citystate Metropolis](https://store.steampowered.com/app/2828
 
 ![A post and parcel center](docs/images/city_logistics_post.jpg)
 
-To get exactly the style you want on a lot (for example only warehouses on a street), use the [Style Picker](https://github.com/josenalencar/citystate-style-picker) mod. Without it the game picks at random among all the styles.
+The game picks each lot's style at random among all the styles of its land use, its own and these.
 
 **Office look industry.** The game's own office blocks, now also used for small and large industry.
 
